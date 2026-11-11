@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "wdio-browser": {
+      "command": "node",
+      "args": ["--loader", "ts-node/esm", "mcp/wdio-mcp-server.ts"],
+      "description": "WebdriverIO browser automation MCP server",
+      "env": {
+        "BASE_URL": "https://www.saucedemo.com"
+      }
+    }
+  }
+}

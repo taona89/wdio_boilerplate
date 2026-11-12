@@ -1,5 +1,6 @@
 import type { Options } from "@wdio/types";
 import * as dotenv from "dotenv";
+import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
 
@@ -8,6 +9,20 @@ dotenv.config();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const browserName = process.env.BROWSER ?? "chrome";
 const tags = process.env.TAGS;
+
+// Step definitions are listed here and passed to Cucumber as absolute file paths,
+// not as a glob. On Windows, @wdio/cucumber-framework turns `require` globs into
+// file:// URLs before globbing, so a project path with spaces (e.g. "OneDrive - Company")
+// becomes "%20", matches nothing, and every step fails as "not defined".
+const stepDefinitionsDir = path.join(__dirname, "step-definitions");
+const stepDefinitions = fs
+  .readdirSync(stepDefinitionsDir, { recursive: true, encoding: "utf8" })
+  .filter((file) => file.endsWith(".ts"))
+  .map((file) => path.join(stepDefinitionsDir, file));
+
+if (stepDefinitions.length === 0) {
+  throw new Error(`No step definition files (*.ts) found in ${stepDefinitionsDir}`);
+}
 
 export const config: Options.Testrunner = {
   runner: "local",
@@ -20,7 +35,8 @@ export const config: Options.Testrunner = {
   },
 
   specs: ["./features/**/*.feature"],
-  exclude: [],
+  // DOM tooling features run separately: npm run test:tools / npm run analyse (wdio.tools.conf.ts)
+  exclude: ["./features/tools/**/*.feature"],
 
   maxInstances: 5,
 
@@ -39,7 +55,7 @@ export const config: Options.Testrunner = {
                 "safebrowsing.enabled": false,
               },
               args: [
-                "--headless",
+                // "--headless",
                 "--disable-gpu",
                 "--no-sandbox",
                 "--disable-dev-shm-usage",
@@ -61,16 +77,35 @@ export const config: Options.Testrunner = {
 
   logLevel: "warn",
   bail: 0,
-  baseUrl: process.env.BASE_URL ?? "https://www.saucedemo.com",
+  baseUrl: process.env.BASE_URL || "https://www.saucedemo.com",
   waitforTimeout: 10000,
   connectionRetryTimeout: 120000,
   connectionRetryCount: 3,
 
-  services: [],
+  services: [
+    [
+      "visual",
+      {
+        // Reference images. Created automatically the first time a screenshot step runs;
+        // commit them from the machine/CI the suite normally runs on.
+        baselineFolder: path.join(__dirname, "visual-baseline"),
+        // Actual + diff images from each run (git-ignored). Look in .tmp/visual/diff on a failure.
+        screenshotPath: path.join(__dirname, ".tmp", "visual"),
+        // Viewport size is part of the name, so headless and headed runs keep separate baselines.
+        formatImageName: "{tag}-{browserName}-{width}x{height}",
+        autoSaveBaseline: true,
+        // Keep every run's screenshot so it can be attached to the Allure report
+        alwaysSaveActualImage: true,
+        disableCSSAnimation: true,
+        hideScrollBars: true,
+        waitForFontsLoaded: true,
+      },
+    ],
+  ],
 
   framework: "cucumber",
   cucumberOpts: {
-    require: ["./step-definitions/**/*.ts"],
+    require: stepDefinitions,
     backtrace: false,
     requireModule: [],
     dryRun: false,

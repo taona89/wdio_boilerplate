@@ -27,6 +27,15 @@ class GenericFunctions {
   async verifyElementIsVisible(element: any): Promise<void> {
     await element.waitForDisplayed({ timeout: 10000 });
   }
+
+  // Waits until every <img> on the page has finished loading, so screenshots
+  // don't capture half-rendered images.
+  async waitForImagesLoaded(timeout = 10000): Promise<void> {
+    await browser.waitUntil(
+      async () => browser.execute(() => Array.from(document.images).every((img) => img.complete)),
+      { timeout, timeoutMsg: 'Images did not finish loading' }
+    );
+  }
 }
 
 export default new GenericFunctions();

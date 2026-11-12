@@ -60,6 +60,7 @@ The site publishes its test users on the login page. All use the password `secre
 | `USERNAME_AUTO` | Default username used by `loginSuite()` |
 | `PASSWORD_AUTO` | Default password used by `loginSuite()` |
 | `WAIT_TIME` | Global element wait timeout in ms (default: `30000`) |
+| `VISUAL_TOLERANCE` | Max % of pixels allowed to differ in screenshot comparisons (default: `0`, pixel-exact) |
 
 ## Running tests
 
@@ -92,6 +93,7 @@ TAGS="@smoke and not @regression" npm test
 |---|---|
 | `@smoke` | Happy-path login — valid credentials |
 | `@regression` | All login scenarios including negative cases |
+| `@self-healing` | Self-healing locator scenarios |
 | `@test` | All scenarios |
 
 ## Allure reports
@@ -113,15 +115,115 @@ npm run allure:serve
 Reports are written to `allure-results/` and rendered to `allure-report/`.  
 Screenshots are automatically captured on step failure via the `afterStep` hook.
 
+## Visual (screenshot) comparison
+
+Every scenario ends with a screenshot check:
+
+```gherkin
+And the page should match the screenshot baseline "<screenshot>"
+```
+
+The step waits for images to finish loading, screenshots the visible page and compares it with `visual-baseline/<screenshot>-<browser>-<width>x<height>.png` using [`@wdio/visual-service`](https://webdriver.io/docs/visual-testing). Each example row names its own baseline in the `screenshot` column.
+
+- **First run** — no baseline exists yet, so the screenshot is saved as the baseline and the step passes. Review the images, then commit `visual-baseline/`.
+- **Later runs** — the step fails when more than `VISUAL_TOLERANCE` % of pixels differ (default `0`). A different error message changes only ~0.1% of the screen, so keep the tolerance very small.
+- **In the Allure report** — every screenshot step has the run's screenshot attached. A failing step also has the baseline and the diff (changed pixels highlighted in magenta) attached, and is marked failed.
+- **On disk** — diffs are written to `.tmp/visual/diff/` and each run's screenshots to `.tmp/visual/actual/`.
+- **Intended UI change** — delete the affected PNGs from `visual-baseline/` and re-run, or recreate every baseline with `npm run visual:update`. Commit the new images.
+
+Rendering differs between operating systems, browsers, browser versions and headless vs. headed mode, so generate and commit baselines on the machine or CI image the suite normally runs on. The window size is part of each file name, so headless and headed runs keep separate baselines.
+
+## Self-healing locators
+
+`LoginPage` finds the login form's elements through `utils/selfHealingElement.ts`, using ranked selectors from `loginSelectors` (most stable first: `data-test` hook → `id` → `name` → placeholder/type):
+
+```typescript
+const button = await selfHealing.resolve('Login button', loginSelectors.loginButton);
+```
+
+`resolve()` polls all the selectors and uses the most stable one that matches. If that isn't the first, the element was **healed**: the test carries on, and the heal is
+
+- printed as a `[SelfHealing] Healed ...` warning,
+- appended to `screenshots/maintenance/healing-log.jsonl` (git-ignored) — fix the broken selector it names,
+- attached to the step in the Allure report.
+
+If no selector matches within 10 s, it fails with an error naming the element and every selector tried. `features/self-healing/self-healing.feature` (tag `@self-healing`) tests this by stripping attributes from the live login form before logging in.
+
+## DOM tools: selector analyser and recorder
+
+Two tools generate CSS and XPath selectors for you, most stable first: test hook (`data-testid`, `data-test`, `data-qa`, `data-cy`) → `id` → `name` → `aria-label` / placeholder / title → `href` → label- and text-based XPath. Every suggestion is run against the live page and labelled with how many elements it matches, so pick one with `"matches": 1`.
+
+The full guide, covering the map format, selector rules, the recorder, and using the functions in your own steps, is in [docs/dom-snapshot.md](docs/dom-snapshot.md).
+
+### Analyse one page — `npm run analyse`
+
+Opens a page, optionally logs in and clicks through a menu path, then writes a selector map to `screenshots/maintenance/selector-map-<timestamp>.json` and prints the best selector per element.
+
+| Variable | Purpose |
+|---|---|
+| `ANALYSE_URL` | Page to open (default: `BASE_URL`) |
+| `ANALYSE_USER` / `ANALYSE_PASS` | Log in first with these credentials (default: don't log in) |
+| `ANALYSE_NAV` | `>` separated texts to click before capturing, e.g. `Sauce Labs Backpack > Add to cart` |
+| `ANALYSE_OUT` | Output file (default: `screenshots/maintenance/selector-map-<timestamp>.json`) |
+
+```powershell
+npm run analyse                                                                  # login page
+$env:ANALYSE_USER="standard_user"; $env:ANALYSE_PASS="secret_sauce"; npm run analyse   # inventory page
+$env:ANALYSE_NAV="Sauce Labs Backpack > Add to cart"; npm run analyse            # ...then a product page
+```
+
+PowerShell keeps `$env:` values for the rest of the terminal session; clear them with `Remove-Item Env:ANALYSE_*`.
+
+```json
+{
+  "element": "Username",
+  "source": "standard",
+  "suggestions": [
+    { "selector": "[data-test=\"username\"]", "matches": 1 },
+    { "selector": "#user-name", "matches": 1 },
+    { "selector": "//input[@data-test='username']", "matches": 1 }
+  ]
+}
+```
+
+### Record while you browse — `npm run record`
+
+Opens Chrome (logging in when `ANALYSE_USER` is set) and watches while you navigate by hand:
+
+- every page you visit gets a selector map (`selectors-<page>.json`);
+- any text you **highlight** is saved with a selector and a ready-to-paste assertion (`selections.json`), e.g.
+  `await expect($("[data-test=\"error\"]")).toHaveText(expect.stringContaining("Epic sadface: Username is required"))`.
+
+Files go to `screenshots/maintenance/session-<timestamp>/` (git-ignored). Press `Ctrl+C` to stop.
+
+### Tests for the tools — `npm run test:tools`
+
+`features/tools/` (run with `wdio.tools.conf.ts`, not part of `npm test`):
+
+- `dom-analyser.feature` — a fixture page full of tricky markup (quotes, apostrophes, ids like `first.name`, Dojo widgets, inline images) plus the Swag Labs login, inventory and product pages. Checks every suggested selector is valid, matches the page, and that all unique selectors for an element find the same element.
+- `dom-recorder.feature` — highlights text on the page, then runs the recorder's generated assertion to prove it works.
+- `analyse-page.feature` — the `npm run analyse` tool itself.
+
 ## Project structure
 
 ```
 wdio_boilerplate/
+├── docs/
+│   └── dom-snapshot.md             # Guide to the DOM snapshot tools (analyser, recorder)
 ├── features/
-│   └── login/
-│       └── login.feature           # Login scenarios (smoke, regression, edge cases)
+│   ├── login/
+│   │   └── login.feature           # Login scenarios (smoke, regression, edge cases)
+│   ├── self-healing/
+│   │   └── self-healing.feature    # Self-healing locator scenarios
+│   └── tools/                      # DOM analyser/recorder (npm run test:tools, npm run analyse)
+│       ├── analyse-page.feature
+│       ├── dom-analyser.feature
+│       ├── dom-recorder.feature
+│       └── fixtures/analyser-fixture.html
 ├── step-definitions/
-│   └── login.steps.ts
+│   ├── dom-tools.steps.ts
+│   ├── login.steps.ts
+│   └── self-healing.steps.ts
 ├── pages/                          # Page Object Model
 │   ├── BasePage.ts                 # Abstract base: open, waitForPageLoad, screenshot
 │   └── LoginPage.ts                # Selectors + actions for the Swag Labs login page
@@ -129,14 +231,23 @@ wdio_boilerplate/
 │   ├── config.ts                   # Typed config object — reads from .env
 │   ├── genericFunctions.ts         # Shared helpers: waitForSpinner, click, inputText, verify
 │   ├── allure-helper.ts            # AllureHelper static wrapper
-│   └── wait-helper.ts              # WaitHelper: waitForUrl, waitForPageTitle, pause
+│   ├── wait-helper.ts              # WaitHelper: waitForUrl, waitForPageTitle, pause
+│   ├── visual-helper.ts            # Screenshot comparison + Allure attachments
+│   ├── selfHealingElement.ts       # Ranked-selector element lookup that logs heals
+│   ├── domAnalyser.ts              # Scrubs a DOM and suggests CSS/XPath selectors
+│   ├── analysePageSelectors.ts     # Captures a page, checks the selectors, writes the map
+│   ├── recordSession.ts            # Interactive recorder (npm run record)
+│   └── performanceBaseline.ts      # Stores/compares performance metrics against baselines
 ├── mcp/
 │   └── wdio-mcp-server.ts          # MCP server (14 browser tools over stdio)
+├── visual-baseline/                # Screenshot baselines, one PNG per scenario row (commit these)
+├── .tmp/visual/                    # Actual + diff screenshots from the last run (not committed)
 ├── .env                            # Local environment config (not committed)
 ├── .env.example                    # Template — copy to .env and fill in values
 ├── package.json
 ├── tsconfig.json
-└── wdio.conf.ts                    # WDIO runner configuration
+├── wdio.conf.ts                    # WDIO runner configuration (npm test)
+└── wdio.tools.conf.ts              # Runner configuration for features/tools
 ```
 
 ## Page Object Model
@@ -223,6 +334,7 @@ await WaitHelper.pause(500)                         // browser.pause()
 1. Create `features/<area>/<name>.feature` with Gherkin scenarios and tags.
 2. Create `step-definitions/<name>.steps.ts` — import the page object and implement `Given/When/Then`.
 3. Create `pages/<Name>Page.ts` extending `BasePage` if a new page is involved.
+4. End each scenario with `And the page should match the screenshot baseline "<name>"`, using a unique name per scenario/example row.
 
 No changes to `wdio.conf.ts` are needed — specs and step definitions are discovered by glob.
 
@@ -288,4 +400,8 @@ Remove `--headless` from the `args` array in `wdio.conf.ts` to run visually duri
 | `npm run allure:open` | Open the generated report in a browser |
 | `npm run allure:serve` | Live-serve results (no Java required) |
 | `npm run report` | `allure:generate` + `allure:open` |
-| `npm run clean` | Delete `allure-results/`, `allure-report/`, `.wdio-*` |
+| `npm run visual:update` | Delete all screenshot baselines and re-run to recreate them |
+| `npm run analyse` | Write a selector map of one page (`ANALYSE_*` variables) |
+| `npm run record` | Record selectors and assertions while you browse |
+| `npm run test:tools` | Run the DOM tool tests in `features/tools` |
+| `npm run clean` | Delete `allure-results/`, `allure-report/`, `.wdio-*`, `.tmp/` |

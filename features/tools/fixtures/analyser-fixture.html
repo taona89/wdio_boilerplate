@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DOM analyser fixture</title>
+  <style>.note { color: #555; }</style>
+  <script>window.fixtureSecret = 'scripts must be scrubbed';</script>
+</head>
+<body>
+  <!-- Markup that has broken selector generators before: quotes, apostrophes, ids that aren't CSS identifiers -->
+  <img alt="Logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==">
+  <h2 data-test="page-title">Account settings</h2>
+  <form>
+    <label for="first.name">First "nick" name</label>
+    <input id="first.name" name="first">
+
+    <label for="last:name">O'Brien's   surname</label>
+    <input id="last:name">
+
+    <label>Email <input type="email" placeholder="you@example.com" data-qa="email"></label>
+
+    <button type="button" title='Say "hi"'>Greet</button>
+    <button type="button" aria-label="Close dialog">&times;</button>
+    <div role="button" tabindex="0">Don't save</div>
+    <input type="submit" value="Save draft">
+  </form>
+  <a href="#help">Help &amp; support</a>
+  <a href="#help-footer">Help &amp; support</a>
+  <div widgetid="dijit_form_Select_0" aria-labelledby="statusLabel">
+    <span id="statusLabel">Status</span>
+    <input type="text" data-dojo-attach-point="focusNode">
+  </div>
+</body>
+</html>

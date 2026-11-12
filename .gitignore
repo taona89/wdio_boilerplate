@@ -2,7 +2,9 @@ node_modules/
 .build/
 allure-results/
 allure-report/
+.tmp/
 .wdio-*
 *.log
 .env
 .DS_Store
+screenshots/maintenance/

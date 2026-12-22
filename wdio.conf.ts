@@ -26,6 +26,9 @@ if (stepDefinitions.length === 0) {
 
 export const config: Options.Testrunner = {
   runner: "local",
+  // Headless Chrome needs no virtual display, and the xvfb-run wrapper WDIO adds on Linux
+  // breaks its channel to the workers on GitHub runners ("write EINVAL").
+  autoXvfb: process.env.HEADLESS !== "true",
   autoCompileOpts: {
     autoCompile: true,
     tsNodeOpts: {

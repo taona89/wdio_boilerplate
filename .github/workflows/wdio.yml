@@ -1,10 +1,13 @@
 name: WebdriverIO tests
 
+# Any change to the tests or the code they use starts a run. Changes to documents alone do not.
 on:
   workflow_dispatch:
   push:
     branches: [wdio_boilerplate]
+    paths-ignore: ['**.md', 'docs/**', LICENSE]
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', LICENSE]
 
 permissions:
   # Needed to publish the default branch's results to the ci-results branch (last step).

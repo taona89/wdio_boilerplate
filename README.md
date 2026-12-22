@@ -213,6 +213,9 @@ Files go to `screenshots/maintenance/session-<timestamp>/` (git-ignored). Press 
 
 ```
 wdio_boilerplate/
+├── .github/workflows/
+│   ├── wdio.yml                    # Runs the suite and publishes the Allure results
+│   └── update-visual-baselines.yml # Recreates the Linux baselines on demand
 ├── docs/
 │   └── dom-snapshot.md             # Guide to the DOM snapshot tools (analyser, recorder)
 ├── features/
@@ -246,9 +249,11 @@ wdio_boilerplate/
 ├── mcp/
 │   └── wdio-mcp-server.ts          # MCP server (14 browser tools over stdio)
 ├── visual-baseline/                # Screenshot baselines, one PNG per scenario row (commit these)
+│   └── linux/                      # The set CI compares with; the rest are for Windows
 ├── .tmp/visual/                    # Actual + diff screenshots from the last run (not committed)
 ├── .env                            # Local environment config (not committed)
 ├── .env.example                    # Template — copy to .env and fill in values
+├── LICENSE                         # MIT
 ├── package.json
 ├── tsconfig.json
 ├── wdio.conf.ts                    # WDIO runner configuration (npm test)
@@ -257,7 +262,7 @@ wdio_boilerplate/
 
 ## Continuous integration
 
-`.github/workflows/wdio.yml` runs the suite in headless Chrome on every push to the default branch, on pull requests and on demand. Each run uploads the Allure results and report as an artifact. Runs on the default branch also publish them to the `ci-results` branch: raw results in `allure-results/`, the HTML report in `allure-report/`.
+`.github/workflows/wdio.yml` runs the suite in headless Chrome on every push to the default branch, on pull requests and on demand. Changes to documents alone do not start a run. Each run uploads the Allure results and report as an artifact. Runs on the default branch also publish them to the `ci-results` branch: raw results in `allure-results/`, the HTML report in `allure-report/`.
 
 ## Page Object Model
 
@@ -414,3 +419,7 @@ Chrome opens a visible window by default, which suits test development. Set `HEA
 | `npm run record` | Record selectors and assertions while you browse |
 | `npm run test:tools` | Run the DOM tool tests in `features/tools` |
 | `npm run clean` | Delete `allure-results/`, `allure-report/`, `.wdio-*`, `.tmp/` |
+
+## License
+
+[MIT](LICENSE)

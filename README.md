@@ -1,5 +1,7 @@
 # WDIO Boilerplate — Swag Labs Demo Test Suite
 
+[![WebdriverIO tests](https://github.com/taona89/wdio_boilerplate/actions/workflows/wdio.yml/badge.svg)](https://github.com/taona89/wdio_boilerplate/actions/workflows/wdio.yml)
+
 WebdriverIO v9 test framework with Cucumber BDD, Allure reporting, and a Model Context Protocol (MCP) server for AI-assisted browser automation. Targets the public [Swag Labs demo shop](https://www.saucedemo.com), a site built for test automation practice, so the suite runs without any internal system or private credentials.
 
 ## Stack
@@ -11,7 +13,7 @@ WebdriverIO v9 test framework with Cucumber BDD, Allure reporting, and a Model C
 | Reporting | Allure (`@wdio/allure-reporter`, `allure-commandline`) |
 | Language | TypeScript 5 (ES2022, NodeNext modules) |
 | AI integration | Model Context Protocol (`@modelcontextprotocol/sdk`) |
-| Browser | Chrome (headless by default), Firefox |
+| Browser | Chrome, Firefox |
 
 ## Why TypeScript over JavaScript
 
@@ -56,6 +58,7 @@ The site publishes its test users on the login page. All use the password `secre
 |---|---|
 | `BASE_URL` | Application URL — set in `.env` |
 | `BROWSER` | Browser to use — `chrome` (default) or `firefox` |
+| `HEADLESS` | `true` runs Chrome without a window (default: `false`; CI uses `true`) |
 | `TAGS` | Cucumber tag expression for filtering — leave blank to run all |
 | `USERNAME_AUTO` | Default username used by `loginSuite()` |
 | `PASSWORD_AUTO` | Default password used by `loginSuite()` |
@@ -130,6 +133,8 @@ The step waits for images to finish loading, screenshots the visible page and co
 - **In the Allure report** — every screenshot step has the run's screenshot attached. A failing step also has the baseline and the diff (changed pixels highlighted in magenta) attached, and is marked failed.
 - **On disk** — diffs are written to `.tmp/visual/diff/` and each run's screenshots to `.tmp/visual/actual/`.
 - **Intended UI change** — delete the affected PNGs from `visual-baseline/` and re-run, or recreate every baseline with `npm run visual:update`. Commit the new images.
+
+Windows baselines sit in `visual-baseline/`, Linux ones in `visual-baseline/linux/`. On CI a missing baseline fails the step instead of being created. To recreate the Linux set, run the **Update visual baselines** workflow from the Actions tab: it commits the new images to the branch you pick.
 
 Rendering differs between operating systems, browsers, browser versions and headless vs. headed mode, so generate and commit baselines on the machine or CI image the suite normally runs on. The window size is part of each file name, so headless and headed runs keep separate baselines.
 
@@ -249,6 +254,10 @@ wdio_boilerplate/
 ├── wdio.conf.ts                    # WDIO runner configuration (npm test)
 └── wdio.tools.conf.ts              # Runner configuration for features/tools
 ```
+
+## Continuous integration
+
+`.github/workflows/wdio.yml` runs the suite in headless Chrome on every push to the default branch, on pull requests and on demand. Each run uploads the Allure results and report as an artifact. Runs on the default branch also publish them to the `ci-results` branch: raw results in `allure-results/`, the HTML report in `allure-report/`.
 
 ## Page Object Model
 
@@ -372,7 +381,7 @@ npm run mcp:server
 The Chrome capability is hardened for stable CI execution:
 
 ```
---headless
+--headless                (only when HEADLESS=true)
 --disable-gpu
 --no-sandbox
 --disable-dev-shm-usage
@@ -386,7 +395,7 @@ acceptInsecureCerts: true
 pageLoadStrategy: "normal"
 ```
 
-Remove `--headless` from the `args` array in `wdio.conf.ts` to run visually during test development.
+Chrome opens a visible window by default, which suits test development. Set `HEADLESS=true` to hide it.
 
 ## npm scripts reference
 
@@ -400,7 +409,7 @@ Remove `--headless` from the `args` array in `wdio.conf.ts` to run visually duri
 | `npm run allure:open` | Open the generated report in a browser |
 | `npm run allure:serve` | Live-serve results (no Java required) |
 | `npm run report` | `allure:generate` + `allure:open` |
-| `npm run visual:update` | Delete all screenshot baselines and re-run to recreate them |
+| `npm run visual:update` | Re-run and replace this operating system's screenshot baselines |
 | `npm run analyse` | Write a selector map of one page (`ANALYSE_*` variables) |
 | `npm run record` | Record selectors and assertions while you browse |
 | `npm run test:tools` | Run the DOM tool tests in `features/tools` |

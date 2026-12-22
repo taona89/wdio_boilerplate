@@ -4,8 +4,6 @@ name: Update visual baselines
 # then commits them to the branch the workflow was started on.
 on:
   workflow_dispatch:
-  push: # TEMPORARY
-    branches: [fix/ci-licence-baselines] # TEMPORARY
 
 permissions:
   contents: write

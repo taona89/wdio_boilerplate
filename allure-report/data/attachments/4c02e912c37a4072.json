@@ -1,0 +1,7 @@
+[
+  "self-healing-all-selectors-broken",
+  {
+    "returnAllCompareData": true,
+    "saveAboveTolerance": 0
+  }
+]

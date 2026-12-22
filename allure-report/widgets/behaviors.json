@@ -1,0 +1,1 @@
+{"total":2,"items":[{"uid":"14102d61eef2af473312d4f91dec531b","name":"Login","statistic":{"failed":0,"broken":0,"skipped":0,"passed":9,"unknown":0,"total":9}},{"uid":"3057335dfcfc79d17c359b20b44e6853","name":"Self-healing locators","statistic":{"failed":0,"broken":0,"skipped":0,"passed":4,"unknown":0,"total":4}}]}

@@ -1,0 +1,7 @@
+[
+  "login-error-wrong-password",
+  {
+    "returnAllCompareData": true,
+    "saveAboveTolerance": 0
+  }
+]

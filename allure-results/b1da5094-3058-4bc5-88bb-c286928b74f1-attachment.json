@@ -1,0 +1,9 @@
+{
+  "fileName": "login-success-standard-user-chrome-1920x1080.png",
+  "folders": {
+    "actual": "/home/runner/work/wdio_boilerplate/wdio_boilerplate/.tmp/visual/actual/login-success-standard-user-chrome-1920x1080.png",
+    "baseline": "/home/runner/work/wdio_boilerplate/wdio_boilerplate/visual-baseline/linux/login-success-standard-user-chrome-1920x1080.png",
+    "diff": "/home/runner/work/wdio_boilerplate/wdio_boilerplate/.tmp/visual/diff/login-success-standard-user-chrome-1920x1080.png"
+  },
+  "misMatchPercentage": 0
+}

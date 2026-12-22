@@ -1,0 +1,7 @@
+[
+  "login-error-password-required",
+  {
+    "returnAllCompareData": true,
+    "saveAboveTolerance": 0
+  }
+]

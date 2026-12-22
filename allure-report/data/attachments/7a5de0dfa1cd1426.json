@@ -1,0 +1,9 @@
+{
+  "fileName": "login-error-unknown-user-wrong-password-chrome-1920x1080.png",
+  "folders": {
+    "actual": "/home/runner/work/wdio_boilerplate/wdio_boilerplate/.tmp/visual/actual/login-error-unknown-user-wrong-password-chrome-1920x1080.png",
+    "baseline": "/home/runner/work/wdio_boilerplate/wdio_boilerplate/visual-baseline/linux/login-error-unknown-user-wrong-password-chrome-1920x1080.png",
+    "diff": "/home/runner/work/wdio_boilerplate/wdio_boilerplate/.tmp/visual/diff/login-error-unknown-user-wrong-password-chrome-1920x1080.png"
+  },
+  "misMatchPercentage": 0
+}

@@ -1,0 +1,7 @@
+{
+  "timestamp": "2026-12-22T12:50:01.785Z",
+  "element": "Login button",
+  "tier": 2,
+  "brokenSelector": "[data-test=\"login-button\"]",
+  "usedSelector": "input[name=\"login-button\"]"
+}

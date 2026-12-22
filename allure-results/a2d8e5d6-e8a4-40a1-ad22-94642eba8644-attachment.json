@@ -1,0 +1,7 @@
+{
+  "timestamp": "2026-12-22T12:50:01.724Z",
+  "element": "Password field",
+  "tier": 2,
+  "brokenSelector": "[data-test=\"password\"]",
+  "usedSelector": "input[name=\"password\"]"
+}

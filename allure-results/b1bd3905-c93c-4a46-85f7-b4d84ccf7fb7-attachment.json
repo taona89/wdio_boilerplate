@@ -1,0 +1,7 @@
+{
+  "timestamp": "2026-12-22T12:50:00.220Z",
+  "element": "Username field",
+  "tier": 1,
+  "brokenSelector": "[data-test=\"username\"]",
+  "usedSelector": "#user-name"
+}

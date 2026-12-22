@@ -2,6 +2,7 @@
   "name": "wdio-boilerplate",
   "version": "1.0.0",
   "description": "WebdriverIO boilerplate with Cucumber BDD, Allure reporting, and MCP integration",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "test": "wdio run wdio.conf.ts",
@@ -13,7 +14,7 @@
     "allure:open": "allure open allure-report",
     "allure:serve": "allure serve allure-results",
     "report": "npm run allure:generate && npm run allure:open",
-    "visual:update": "rimraf visual-baseline && wdio run wdio.conf.ts",
+    "visual:update": "wdio run wdio.conf.ts --update-visual-baseline",
     "analyse": "wdio run wdio.tools.conf.ts --spec features/tools/analyse-page.feature",
     "record": "tsx utils/recordSession.ts",
     "test:tools": "wdio run wdio.tools.conf.ts",

@@ -1,0 +1,46 @@
+name: Update visual baselines
+
+# Recreates the Linux baselines on the same kind of runner that compares against them,
+# then commits them to the branch the workflow was started on.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  HEADLESS: 'true'
+  USERNAME_AUTO: standard_user
+  PASSWORD_AUTO: secret_sauce
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Recreate the baselines
+        env:
+          CI: '' # lets the run save baselines that do not exist yet
+        run: |
+          rm -rf visual-baseline/linux
+          npm test
+
+      - name: Check that a normal run passes against them
+        run: npm test
+
+      - name: Commit the baselines
+        run: |
+          git add visual-baseline
+          if git diff --cached --quiet; then echo "Baselines unchanged"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
+              commit -m "test: update Linux visual baselines"
+          git push

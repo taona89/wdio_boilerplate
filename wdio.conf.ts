@@ -26,6 +26,9 @@ if (stepDefinitions.length === 0) {
 
 export const config: Options.Testrunner = {
   runner: "local",
+  // Headless Chrome needs no virtual display, and the xvfb-run wrapper WDIO adds on Linux
+  // breaks its channel to the workers on GitHub runners ("write EINVAL").
+  autoXvfb: process.env.HEADLESS !== "true",
   autoCompileOpts: {
     autoCompile: true,
     tsNodeOpts: {
@@ -55,7 +58,8 @@ export const config: Options.Testrunner = {
                 "safebrowsing.enabled": false,
               },
               args: [
-                // "--headless",
+                // Headed by default; CI sets HEADLESS=true
+                ...(process.env.HEADLESS === "true" ? ["--headless"] : []),
                 "--disable-gpu",
                 "--no-sandbox",
                 "--disable-dev-shm-usage",
@@ -88,12 +92,15 @@ export const config: Options.Testrunner = {
       {
         // Reference images. Created automatically the first time a screenshot step runs;
         // commit them from the machine/CI the suite normally runs on.
-        baselineFolder: path.join(__dirname, "visual-baseline"),
+        // Fonts render differently per OS: Windows baselines sit in visual-baseline/, others in
+        // a folder named after the platform (visual-baseline/linux is what CI compares with).
+        baselineFolder: path.join(__dirname, "visual-baseline", process.platform === "win32" ? "" : process.platform),
         // Actual + diff images from each run (git-ignored). Look in .tmp/visual/diff on a failure.
         screenshotPath: path.join(__dirname, ".tmp", "visual"),
         // Viewport size is part of the name, so headless and headed runs keep separate baselines.
         formatImageName: "{tag}-{browserName}-{width}x{height}",
-        autoSaveBaseline: true,
+        // Not on CI: there a missing baseline must fail instead of passing unnoticed.
+        autoSaveBaseline: !process.env.CI,
         // Keep every run's screenshot so it can be attached to the Allure report
         alwaysSaveActualImage: true,
         disableCSSAnimation: true,
